@@ -197,7 +197,7 @@ const STAT={tukendi:'Tükendi',kritik:'Kritik',yakinda:'Yakında',iyi:'İyi',faz
 
 /* ---------- veri (Supabase) ---------- */
 const C=window.STOK_CONFIG||{};
-const sb=(window.supabase&&C.url&&C.anonKey)?window.supabase.createClient(C.url,C.anonKey,{auth:{persistSession:true}}):null;
+const sb=(window.supabase&&C.url&&C.anonKey)?window.supabase.createClient(C.url,C.anonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false,lock:async(n,t,fn)=>await fn()}}):null;
 function offer(d,label){if(!d)return false;D=d;src=label;if(d.esikler)cfg={...DEF,...d.esikler};compute();render();return true}
 async function load(){
   if(!sb){$('meta').textContent='config.js içinde Supabase adresi ve anahtarı eksik.';return}
@@ -211,7 +211,8 @@ async function load(){
   offer(data,'Supabase');
 }
 $('gForm').addEventListener('submit',async e=>{e.preventDefault();$('gMsg').textContent='Giriş yapılıyor…';
-  const {error}=await sb.auth.signInWithPassword({email:$('gEmail').value.trim(),password:$('gSifre').value});
+  let r;try{r=await Promise.race([sb.auth.signInWithPassword({email:$('gEmail').value.trim().toLowerCase(),password:$('gSifre').value}),new Promise((_,j)=>setTimeout(()=>j(new Error('Sunucu 20 saniyede yanıt vermedi, sayfayı yenileyip tekrar dene')),20000))])}catch(err){$('gMsg').textContent='Giriş olmadı: '+err.message;return}
+  const error=r&&r.error;
   if(error){$('gMsg').textContent='Giriş olmadı: '+error.message;return}
   $('gSifre').value='';$('gMsg').textContent='';load()});
 $('cikis').addEventListener('click',async()=>{await sb.auth.signOut();location.reload()});
