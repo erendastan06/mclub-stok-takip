@@ -408,7 +408,7 @@ function fillSelects(){
   $('tSel').innerHTML='<option value="-1">Tüm mağazalar</option>'+o;$('tSel').value=ui.ts;
   $('trSel').innerHTML='<option value="-1">Tüm mağazalar</option>'+o;$('trSel').value=ui.trs;
   $('mSort').value=ui.ms;$('mQ').value=ui.mq;$('uQ').value=ui.uq;
-  $('uMag').innerHTML='<option value="-1">Tüm mağazalar</option>'+o+'<option value="@online">Online</option>';$('uMag').value=ui.uf;
+  $('uMag').innerHTML='<option value="-1">Tüm mağazalar</option>'+o+'<option value="@online">Online</option>';$('uMag').value=ui.uf;if($('uMag').value!==ui.uf)ui.uf=$('uMag').value='-1';
   const mar=[...new Set(Object.values(M.prod).map(p=>p.mar).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'tr'));
   $('uMar').innerHTML='<option value="">Tüm markalar</option>'+mar.map(m=>`<option>${esc(m)}</option>`).join('');$('uMar').value=ui.um;$('uSira').value=ui.us;
 }
@@ -447,7 +447,7 @@ function uPerChips(){
   $('uPer').innerHTML=ch.map(([k,l])=>`<button type="button" data-p="${k}" aria-pressed="${ui.up===k}">${esc(l)}</button>`).join('');
   $('uOzel').classList.toggle('hide',ui.up!=='ozel');$('uBas').value=ui.ub;$('uBit').value=ui.ue;$('uBas').max=$('uBit').max=D.satisSon;
 }
-const uYer=v=>v==='-1'?null:v==='@online'?'@online':M.st[+v];
+const uYer=v=>v==='@online'?'@online':/^\d+$/.test(v)&&M.st[+v]?M.st[+v]:null;
 const yerAd=y=>y==='@online'?'Online':y==='@yok'?'Eşleşmeyen satış':y;
 // Dönem panelde yüklü günlerin içindeyse hesap burada yapılır, değilse veritabanından istenir
 function uVeri(b,e,sk){
