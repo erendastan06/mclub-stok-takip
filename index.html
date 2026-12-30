@@ -74,7 +74,7 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--soft)}
 .map{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
 .more{width:100%;margin-top:12px}
 .hide{display:none}
-.giris{position:fixed;inset:0;z-index:20;background:var(--bg);display:grid;place-items:center;padding:16px}
+.giris{position:fixed;inset:0;z-index:20;background:var(--bg);display:grid;place-items:center;padding:16px}.giris.hide{display:none}
 .giris form{width:min(420px,100%);display:grid;gap:12px}.giris label{display:grid;gap:4px;font-size:14px;color:var(--mut)}
 .giris input{min-height:48px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-size:16px}
 .upd{border:2px solid var(--ink);border-radius:16px;padding:16px;margin-top:16px}
@@ -92,7 +92,7 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--soft)}
 </style>
 </head>
 <body>
-<div id="giris" class="giris hide"><form id="gForm"><h1>Stok ve transfer paneli</h1><p class="muted">Supabase'de oluşturduğun kullanıcıyla giriş yap.</p>
+<div id="giris" class="giris hide"><form id="gForm"><h1>Stok ve transfer paneli</h1><p class="muted">Supabase'de oluşturduğun kullanıcıyla giriş yap.</p><p class="muted" style="font-size:12px">Sürüm 2026-12-30.4</p>
 <label>E-posta<input type="email" id="gEmail" autocomplete="username" required></label>
 <label>Şifre<input type="password" id="gSifre" autocomplete="current-password" required></label>
 <button class="p" type="submit">Giriş yap</button><p class="muted" id="gMsg" aria-live="polite"></p></form></div>
