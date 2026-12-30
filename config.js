@@ -3,5 +3,5 @@
 // Secret key ya da service_role anahtarını ASLA buraya yazma.
 window.STOK_CONFIG = {
   url: 'https://wpckudwuyxzasbducjxi.supabase.co',
-  anonKey: 'sb_publishable_...'
+  anonKey: 'sb_publishable_lqKSKkVYJ1raXP-gMaJzew_7S1kR2cZ'
 };
