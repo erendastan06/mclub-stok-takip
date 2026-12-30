@@ -83,7 +83,13 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--soft)}
 .btn{display:flex;align-items:center;justify-content:center;min-height:48px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:var(--soft);color:var(--ink);font-weight:600;text-decoration:none;cursor:pointer;text-align:center}
 .btn.p{background:var(--acc);border-color:var(--acc);color:#fff}
 .dates{display:grid;grid-template-columns:1fr 1fr;gap:8px}.dates label{display:grid;gap:2px;font-size:13px;color:var(--mut)}input[type=date]{min-height:44px;padding:0 8px;border-radius:10px;border:1px solid var(--line);background:var(--bg);width:100%}
-#otoBox{margin-top:12px;display:grid;gap:6px}
+.updg{display:grid;gap:14px;margin-top:10px}@media(min-width:760px){.updg{grid-template-columns:3fr 2fr}}
+.blk{background:var(--soft);border-radius:14px;padding:14px;display:grid;gap:10px;align-content:start}
+.blk h4{margin:0;font:800 22px/1.1 "Sofia Sans Condensed",sans-serif}
+.chips.wrap{flex-wrap:wrap;overflow:visible}.chips.wrap button{min-height:40px}
+.prow{display:flex;gap:8px}.lbl{display:grid;gap:2px;font-size:13px;color:var(--mut)}.lbl select{min-width:120px}
+.eksik{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;background:var(--acc2);border-radius:14px;padding:14px;margin-top:16px}.eksik.hide{display:none}.eksik.ok{background:var(--soft)}.eksik p{margin:2px 0 0}.eksik .btn{flex:0 0 auto}.btn.dis{opacity:.45;pointer-events:none}.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}.rng{margin:0;font-weight:600}.msg{margin:0}.msg:empty{display:none}
+#otoInfo a{color:inherit}
 .vh{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
 @media(min-width:760px){.upd ol{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(min-width:900px){main{padding-inline:24px}.row{grid-template-columns:minmax(0,2fr) auto minmax(0,3fr);align-items:center}.row .n{grid-column:auto;justify-content:flex-end}#uList .row{grid-template-columns:minmax(0,1fr) auto}.kpis{grid-template-columns:repeat(5,minmax(0,1fr))}}
@@ -92,7 +98,7 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--soft)}
 </style>
 </head>
 <body>
-<div id="giris" class="giris hide"><form id="gForm"><h1>Stok ve transfer paneli</h1><p class="muted">Supabase'de oluşturduğun kullanıcıyla giriş yap.</p><p class="muted" style="font-size:12px">Sürüm 2026-12-30.4</p>
+<div id="giris" class="giris hide"><form id="gForm"><h1>Stok ve transfer paneli</h1><p class="muted">Supabase'de oluşturduğun kullanıcıyla giriş yap.</p><p class="muted" style="font-size:12px">Sürüm 2026-12-30.6</p>
 <label>E-posta<input type="email" id="gEmail" autocomplete="username" required></label>
 <label>Şifre<input type="password" id="gSifre" autocomplete="current-password" required></label>
 <button class="p" type="submit">Giriş yap</button><p class="muted" id="gMsg" aria-live="polite"></p></form></div>
@@ -109,15 +115,31 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--soft)}
 <div id="note" class="banner hide"></div>
 
 <section id="v-ozet">
+<div class="eksik hide" id="eksik" role="status"><div><b id="eksikT"></b><p class="muted" id="eksikS"></p></div><button class="btn p hide" id="eksikB" type="button">Şimdi güncelle</button></div>
 <div class="upd" id="upd">
 <h3>Verileri güncelle</h3>
-<p class="muted">Bilgisayarda tek butonla iki dosya iner ve İndirilenler klasöründen kendiliğinden yüklenir. Telefonda 1, 2 ve 3. adımları kullan.</p>
-<div id="otoBox" class="hide"><button class="btn p" id="oto" type="button">Verileri indir ve yükle</button><p class="muted" id="otoInfo"></p></div>
-<ol>
-<li><div class="dates"><label>Başlangıç<input type="date" id="dBas"></label><label>Bitiş<input type="date" id="dBit"></label></div><a class="btn" id="lnS" href="#" target="_blank" rel="noopener">1. Satış dosyasını indir</a><span class="muted" id="lnSd"></span></li>
-<li><a class="btn" id="lnK" href="https://webpanel.mclub.com.tr/stok-detay-indir" target="_blank" rel="noopener">2. Stok dosyasını indir</a><span class="muted">Güncel stok</span></li>
-<li><label class="btn p" for="fA">3. İndirilen dosyaları seç</label><input type="file" id="fA" accept=".xlsx,.xls,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" multiple class="vh"><span class="muted">Birini ya da ikisini birlikte seçebilirsin</span></li>
-</ol>
+<p class="muted" id="otoInfo"></p>
+<div class="updg">
+<section class="blk" aria-labelledby="hSat">
+<h4 id="hSat">Satışlar</h4>
+<div class="prow"><label class="lbl">Yıl<select id="pYil"></select></label></div>
+<div class="chips wrap" id="pAy" role="group" aria-label="Satış dönemi"></div>
+<div class="dates hide" id="ozel"><label>Başlangıç<input type="date" id="dBas"></label><label>Bitiş<input type="date" id="dBit"></label></div>
+<p class="rng" id="lnSd"></p>
+<button class="btn p oto hide" id="otoS" type="button">Satışları indir ve yükle</button>
+<div class="two"><a class="btn" id="lnS" href="#" target="_blank" rel="noopener">Dosyayı indir</a><label class="btn" for="fS">Dosyayı seç</label></div>
+<input type="file" id="fS" accept=".xlsx,.xls,.csv" class="vh">
+<p class="muted msg" id="fMsgS" aria-live="polite"></p>
+</section>
+<section class="blk" aria-labelledby="hStk">
+<h4 id="hStk">Stok</h4>
+<p class="muted">Her zaman güncel stok iner, tarih seçmen gerekmez.</p>
+<button class="btn p oto hide" id="otoK" type="button">Stoğu indir ve yükle</button>
+<div class="two"><a class="btn" id="lnK" href="https://webpanel.mclub.com.tr/stok-detay-indir" target="_blank" rel="noopener">Dosyayı indir</a><label class="btn" for="fK">Dosyayı seç</label></div>
+<input type="file" id="fK" accept=".xlsx,.xls,.csv" class="vh">
+<p class="muted msg" id="fMsgK" aria-live="polite"></p>
+</section>
+</div>
 <p class="muted" id="fMsg" aria-live="polite"></p>
 </div>
 <div class="kpis" id="kpis"></div>
@@ -214,19 +236,49 @@ $('gForm').addEventListener('submit',async e=>{e.preventDefault();$('gMsg').text
   let r;try{r=await Promise.race([sb.auth.signInWithPassword({email:$('gEmail').value.trim().toLowerCase(),password:$('gSifre').value}),new Promise((_,j)=>setTimeout(()=>j(new Error('Sunucu 20 saniyede yanıt vermedi, sayfayı yenileyip tekrar dene')),20000))])}catch(err){$('gMsg').textContent='Giriş olmadı: '+err.message;return}
   const error=r&&r.error;
   if(error){$('gMsg').textContent='Giriş olmadı: '+error.message;return}
-  $('gSifre').value='';$('gMsg').textContent='';load()});
+  $('gSifre').value='';$('gMsg').textContent='';load().then(eksikKontrol).catch(()=>{})});
 $('cikis').addEventListener('click',async()=>{await sb.auth.signOut();location.reload()});
-function setLinks(){
-  const p=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Istanbul',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
-  const t=new Date(p+'T00:00:00Z');t.setUTCDate(t.getUTCDate()-1);const bit=t.toISOString().slice(0,10);t.setUTCDate(t.getUTCDate()-34);const bas=t.toISOString().slice(0,10);
-  if(!$('dBit').value)$('dBit').value=bit;if(!$('dBas').value)$('dBas').value=bas;
-  $('dBit').max=bit;$('dBas').max=bit;
-  const b=$('dBas').value,e=$('dBit').value,ok=/^\d{4}-\d{2}-\d{2}$/.test(b)&&/^\d{4}-\d{2}-\d{2}$/.test(e)&&b<=e;
-  $('lnS').href=ok?'https://webpanel.mclub.com.tr/full-satis-indir/'+b+'/'+e:'#';
-  const n=ok?Math.round((new Date(e)-new Date(b))/864e5)+1:0;
-  $('lnSd').textContent=ok?`${trDate(b)} – ${trDate(e)} (${n} gün)`+(n>120?'. Uzun aralıklar büyük dosya olur, bilgisayarda yüklemek daha rahat.':''):'Başlangıç bitişten önce olmalı.';
+const AYLAR=['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
+const iso=d=>d.toISOString().slice(0,10);
+function dun(){const p=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Istanbul',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());const t=new Date(p+'T00:00:00Z');t.setUTCDate(t.getUTCDate()-1);return iso(t)}
+let per=LS('stp-per')||'buay';
+function aylaraBol(b,e){const out=[];let c=b;while(c<=e){const d=new Date(c+'T00:00:00Z'),son=iso(new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,0)));out.push([c,son<e?son:e]);const n=new Date(son+'T00:00:00Z');n.setUTCDate(n.getUTCDate()+1);c=iso(n)}return out}
+function aralik(){
+  const y=+$('pYil').value,bit=dun();
+  const cap=e=>e>bit?bit:e;
+  if(per==='son7'){const t=new Date(bit+'T00:00:00Z');t.setUTCDate(t.getUTCDate()-6);return [iso(t),bit]}
+  if(per==='buay')return [bit.slice(0,8)+'01',bit];
+  if(per==='yil')return [y+'-01-01',cap(y+'-12-31')];
+  if(per==='ozel')return [$('dBas').value,$('dBit').value];
+  const m=+per.slice(2),son=new Date(Date.UTC(y,m+1,0));return [y+'-'+String(m+1).padStart(2,'0')+'-01',cap(iso(son))];
 }
+let parcalar=[];
+function fillPer(){
+  const bit=dun(),cy=+bit.slice(0,4),cm=+bit.slice(5,7)-1,y=+$('pYil').value||cy;
+  const ch=y===cy?[['son7','Son 7 gün'],['buay','Bu ay']]:[];
+  AYLAR.forEach((n,i)=>{if(y<cy||i<=cm)ch.push(['ay'+i,n])});ch.push(['yil',(y===cy?'Bu yıl':y)+' tümü, ay ay'],['ozel','Özel']);
+  if(!ch.some(c=>c[0]===per))per=y===cy?'buay':'ay0';
+  $('pAy').innerHTML=ch.map(([k,l])=>`<button type="button" data-p="${k}" aria-pressed="${per===k}">${esc(l)}</button>`).join('');
+}
+function setLinks(){
+  const bit=dun();$('dBit').max=bit;$('dBas').max=bit;
+  $('ozel').classList.toggle('hide',per!=='ozel');
+  if(per==='ozel'){if(!$('dBit').value)$('dBit').value=bit;if(!$('dBas').value)$('dBas').value=bit.slice(0,8)+'01'}
+  const [b,e]=aralik(),ok=/^\d{4}-\d{2}-\d{2}$/.test(b)&&/^\d{4}-\d{2}-\d{2}$/.test(e)&&b<=e&&b<=bit;
+  parcalar=ok?aylaraBol(b,e):[];
+  const tek=parcalar.length===1;
+  $('lnS').href=tek?'https://webpanel.mclub.com.tr/full-satis-indir/'+b+'/'+e:'#';
+  $('lnS').classList.toggle('dis',!tek);
+  const n=ok?Math.round((new Date(e)-new Date(b))/864e5)+1:0;
+  $('lnSd').textContent=!ok?(per==='ozel'?'Başlangıç ve bitiş tarihini gir. Başlangıç bitişten sonra olamaz.':'Bu dönem henüz başlamadı.')
+    :`${trDate(b)} – ${trDate(e)} (${n} gün)`+(tek?'':`. Site en fazla bir aylık dosya verdiği için ${parcalar.length} ayrı dosya, ay ay iner.`+(window.showDirectoryPicker?'':' Telefonda ayları tek tek seç.'));
+  $('otoS').textContent=tek?'Satışları indir ve yükle':`${parcalar.length} ayı sırayla indir ve yükle`;
+}
+{const cy=+dun().slice(0,4);$('pYil').innerHTML=[cy,cy-1,cy-2].map(y=>`<option value="${y}">${y}</option>`).join('');}
+$('pYil').addEventListener('change',()=>{fillPer();setLinks()});
+$('pAy').addEventListener('click',e=>{const b=e.target.closest('button[data-p]');if(!b)return;per=b.dataset.p;LS('stp-per',per);fillPer();setLinks()});
 $('dBas').addEventListener('change',setLinks);$('dBit').addEventListener('change',setLinks);
+fillPer();
 
 /* ---------- hesap ---------- */
 function storeOf(name){
@@ -497,27 +549,30 @@ function stokRpc(a){const h=a[0].map(x=>String(x).trim());
     for(const [n,i,j] of mags){const q=num(r[i]),x=j<0?'':String(r[j]).trim(),ak=x==='Aktif'?'1':x==='Pasif'?'0':'-';if(q||ak==='1')stok.push([n,sk,q,ak])}}
   return {mags:mags.map(m=>m[0]),urun,stok}}
 async function rpc(fn,args){const {data,error}=await sb.rpc(fn,args);if(error)throw new Error(fn+': '+error.message);return data}
-async function yukle(list){
-  const msg=$('fMsg');
+async function yukle(list,msg,et='',yenile=true){
+  msg=msg||$('fMsg');
   for(const {f,a,k} of list){
     if(k==='satis'){const g=satisRpc(a),days=Object.keys(g).sort();
-      for(let i=0;i<days.length;i++){msg.textContent=`Satış yükleniyor… ${i+1}/${days.length} gün`;await rpc('fn_satis_gun_yukle',{p_tarih:days[i],p_satirlar:g[days[i]],p_kaynak:'web'})}}
+      for(let i=0;i<days.length;i++){msg.textContent=`${et}Satış yükleniyor… ${i+1}/${days.length} gün`;await rpc('fn_satis_gun_yukle',{p_tarih:days[i],p_satirlar:g[days[i]],p_kaynak:'web'})}}
     else{const {mags,urun,stok}=stokRpc(a),P=800,n=Math.max(1,Math.ceil(urun.length/P)),bugun=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Istanbul'}).format(new Date());
-      for(let i=0;i<n;i++){msg.textContent=`Stok yükleniyor… ${i+1}/${n}`;const up=urun.slice(i*P,(i+1)*P),s=new Set(up.map(u=>u[0]));
+      for(let i=0;i<n;i++){msg.textContent=`${et}Stok yükleniyor… ${i+1}/${n}`;const up=urun.slice(i*P,(i+1)*P),s=new Set(up.map(u=>u[0]));
         await rpc('fn_stok_yukle',{p_tarih:bugun,p_parca:i,p_son:i===n-1,p_magazalar:mags,p_urunler:up,p_stok:stok.filter(r=>s.has(r[1])),p_kaynak:'web'})}}
     try{const d=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Istanbul'}).format(new Date());
       await sb.storage.from('ham').upload(`${d.slice(0,4)}/${d.slice(5,7)}/${d}_${k}_${Date.now()}.xlsx`,f,{upsert:false})}catch(e){}
   }
-  msg.textContent='Yüklendi, panel yenileniyor…';await load();
+  if(!yenile)return;
+  msg.textContent='Yüklendi, panel yenileniyor…';await load();await eksikKontrol().catch(()=>{});
   msg.textContent=`Güncellendi (${list.map(x=>x.k==='satis'?'satış':'stok').join(' ve ')}). Diğer cihazlarında da aynı veri görünür.`;
 }
-$('fA').addEventListener('change',async e=>{
-  const fs=[...e.target.files],msg=$('fMsg');if(!fs.length)return;
-  msg.textContent='Dosyalar okunuyor…';
-  try{const list=[];for(const f of fs){const a=await aoa(f),k=kind(a);if(!k)throw new Error(f.name+' satış ya da stok dosyasına benzemiyor');list.push({f,a,k})}
-    e.target.value='';await yukle(list)}
-  catch(err){msg.textContent='Yüklenemedi: '+(err&&err.message||err)}
-});
+async function elle(e,beklenen,msg){
+  const fs=[...e.target.files];if(!fs.length)return;
+  msg.textContent='Dosya okunuyor…';
+  try{const list=[];for(const f of fs){const a=await aoa(f),k=kind(a);if(!k)throw new Error(f.name+' satış ya da stok dosyasına benzemiyor');if(k!==beklenen)throw new Error(f.name+' bir '+(k==='satis'?'satış':'stok')+' dosyası, öbür bölümden yükle');list.push({f,a,k})}
+    e.target.value='';await yukle(list,msg)}
+  catch(err){e.target.value='';msg.textContent='Yüklenemedi: '+(err&&err.message||err)}
+}
+$('fS').addEventListener('change',e=>elle(e,'satis',$('fMsgS')));
+$('fK').addEventListener('change',e=>elle(e,'stok',$('fMsgK')));
 /* İndirilenler klasöründen otomatik alma (Chrome / Edge masaüstü) */
 const kv=(k,v)=>new Promise(res=>{try{const r=indexedDB.open('stok-web',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onerror=()=>res(null);
   r.onsuccess=()=>{const t=r.result.transaction('kv',v===undefined?'readonly':'readwrite'),st=t.objectStore('kv');const q=v===undefined?st.get(k):st.put(v,k);q.onsuccess=()=>res(v===undefined?q.result:true);q.onerror=()=>res(null)}}catch(e){res(null)}});
@@ -528,38 +583,81 @@ async function klasor(){
   h=await window.showDirectoryPicker({id:'mclub-indirilenler',mode:'read',startIn:'downloads'});await kv('dir',h);return h;
 }
 function indir(url){const fr=document.createElement('iframe');fr.style.display='none';fr.src=url;document.body.appendChild(fr);setTimeout(()=>fr.remove(),120000)}
-if(window.showDirectoryPicker){
-  $('otoBox').classList.remove('hide');
-  kv('dir').then(h=>{$('otoInfo').textContent=h?`Bağlı klasör: ${h.name}`:'İlk basışta tarayıcı İndirilenler klasörünü okumak için bir kez izin ister.'});
-  $('oto').addEventListener('click',async()=>{
-    const msg=$('fMsg'),btn=$('oto');
-    if($('lnS').href.endsWith('#')){msg.textContent='Önce geçerli bir satış tarih aralığı seç.';return}
-    let h;try{h=await klasor()}catch(e){msg.textContent='Klasör izni verilmedi. İstersen 1, 2 ve 3. adımları elle kullanabilirsin.';return}
-    $('otoInfo').textContent=`Bağlı klasör: ${h.name}`;
-    btn.disabled=true;const t0=Date.now()-1000,goruldu=new Set(),bulunan={};
-    indir($('lnS').href);setTimeout(()=>indir($('lnK').href),2000);
-    try{
-      for(let i=0;i<150&&!(bulunan.satis&&bulunan.stok);i++){
-        await bekle(2000);
-        const sn=Math.round((Date.now()-t0)/1000);
-        msg.textContent=`Dosyalar bekleniyor… ${sn} sn`+(sn>40?'. İnmediyse 1 ve 2 numaralı butonlara bas, panel yine kendisi bulur.':'');
-        for await(const [ad,e] of h.entries()){
-          if(e.kind!=='file'||!/\.(xlsx|xls|csv)$/i.test(ad))continue;
-          const f=await e.getFile();const key=ad+'|'+f.lastModified;
-          if(f.lastModified<t0||goruldu.has(key))continue;goruldu.add(key);
-          try{const a=await aoa(f),k=kind(a);if(k&&!bulunan[k])bulunan[k]={f,a,k}}catch(err){}
-        }
-      }
-      const list=Object.values(bulunan);
-      if(!list.length){msg.textContent='Klasörde yeni satış ya da stok dosyası bulunamadı. Tarayıcının dosyaları bu klasöre indirdiğinden emin ol.';return}
-      if(list.length<2)msg.textContent='Yalnız '+(list[0].k==='satis'?'satış':'stok')+' dosyası bulundu, onu yüklüyorum…';
-      await yukle(list);
-    }catch(err){msg.textContent='Yüklenemedi: '+(err&&err.message||err)}
-    finally{btn.disabled=false}
-  });
+async function bekleDosya(h,k,t0,goruldu,msg,etiket){
+  for(let i=0;i<150;i++){
+    await bekle(2000);const sn=Math.round((Date.now()-t0)/1000);
+    msg.textContent=`${etiket}dosya bekleniyor… ${sn} sn`+(sn>40?`. Chrome'un "${h.name}" klasörüne indirdiğinden emin ol.`:'');
+    for await(const [ad,e] of h.entries()){
+      if(e.kind!=='file'||!/\.(xlsx|xls|csv)$/i.test(ad))continue;
+      const f=await e.getFile();const key=ad+'|'+f.lastModified+'|'+f.size;
+      if(f.lastModified<t0||goruldu.has(key))continue;goruldu.add(key);
+      try{const a=await aoa(f);if(kind(a)===k)return {f,a,k}}catch(err){}
+    }
+  }
+  return null;
 }
+async function oto(k,ozel){
+  const msg=k==='satis'?$('fMsgS'):$('fMsgK'),btn=k==='satis'?$('otoS'):$('otoK');
+  const isler=k==='satis'?(ozel||parcalar).map(([b,e])=>({url:'https://webpanel.mclub.com.tr/full-satis-indir/'+b+'/'+e,et:`${trDate(b)} – ${trDate(e)}`})):[{url:$('lnK').href,et:''}];
+  if(!isler.length){msg.textContent='Önce geçerli bir satış dönemi seç.';return false}
+  let h;try{h=await klasor()}catch(e){msg.textContent='Klasör izni verilmedi. Dosyayı indir ve Dosyayı seç düğmeleriyle de yükleyebilirsin.';return false}
+  klasorYaz(h);btn.disabled=true;const goruldu=new Set();
+  try{
+    for(let i=0;i<isler.length;i++){
+      const is=isler[i],et=isler.length>1?`${i+1}/${isler.length} · ${is.et} · `:'',t0=Date.now()-1000;
+      indir(is.url);
+      const bulunan=await bekleDosya(h,k,t0,goruldu,msg,et);
+      if(!bulunan){msg.textContent=`${et}"${h.name}" klasöründe yeni ${k==='satis'?'satış':'stok'} dosyası bulunamadı. Chrome'un indirdiği klasörü seçmek için yukarıdan klasörü değiştir.`+(i?` Önceki ${i} dosya yüklendi.`:'');return false}
+      await yukle([bulunan],msg,et,i===isler.length-1);
+    }
+    if(isler.length>1)msg.textContent=`${isler.length} ayın satışları yüklendi.`;
+    return true;
+  }catch(err){msg.textContent='Yüklenemedi: '+(err&&err.message||err);return false}
+  finally{btn.disabled=false}
+}
+function klasorYaz(h){$('otoInfo').innerHTML=h?`Otomatik yükleme klasörü: <b>${esc(h.name)}</b> · <a href="#" id="kDeg">değiştir</a>`:'Bilgisayarda "indir ve yükle" düğmeleri dosyayı indirip klasörden kendisi okur. İlk basışta Chrome\'un indirdiği klasörü seçmen istenir.'}
+if(window.showDirectoryPicker){
+  for(const b of [$('otoS'),$('otoK')])b.classList.remove('hide');
+  kv('dir').then(klasorYaz);
+  $('otoInfo').addEventListener('click',async e=>{if(e.target.id!=='kDeg')return;e.preventDefault();try{const h=await window.showDirectoryPicker({id:'mclub-indirilenler',mode:'read',startIn:'downloads'});await kv('dir',h);klasorYaz(h)}catch(err){}});
+  $('otoS').addEventListener('click',()=>oto('satis'));$('otoK').addEventListener('click',()=>oto('stok'));
+}else $('otoInfo').textContent='Telefonda: Dosyayı indir, sonra Dosyayı seç ile yükle.';
 
-setLinks();load();
+
+/* eksik veri uyarısı */
+const bugunIst=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Istanbul'}).format(new Date());
+const ertesi=d=>{const t=new Date(d+'T00:00:00Z');t.setUTCDate(t.getUTCDate()+1);return iso(t)};
+let eksikIs=null;
+async function eksikKontrol(){
+  const box=$('eksik');if(!sb){box.classList.add('hide');return}
+  const {data:{session}}=await sb.auth.getSession();if(!session){box.classList.add('hide');return}
+  const {data:lg}=await sb.from('yukleme_log').select('tur,zaman').order('zaman',{ascending:false}).limit(200);
+  const son=t=>(lg||[]).find(r=>r.tur===t)?.zaman||null;
+  const sStok=son('stok'),sSat=son('satis'),bit=dun(),bugun=bugunIst();
+  const {data:sg}=await sb.from('yukleme_log').select('aciklama').eq('tur','satis').order('aciklama',{ascending:false}).limit(1);
+  const satisSon=(sg&&sg[0]&&/^\d{4}-\d{2}-\d{2}$/.test(sg[0].aciklama)?sg[0].aciklama:null)||(D&&D.satisSon)||null;
+  const bas=satisSon?ertesi(satisSon):bit.slice(0,8)+'01';
+  const satEksik=bas<=bit,stokEksik=!sStok||new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Istanbul'}).format(new Date(sStok))!==bugun;
+  const fmt=z=>z?new Date(z).toLocaleString('tr-TR',{dateStyle:'short',timeStyle:'short'}):'hiç';
+  $('eksikS').textContent=`Son satış yüklemesi: ${fmt(sSat)} · son stok yüklemesi: ${fmt(sStok)}`;
+  if(!satEksik&&!stokEksik){box.classList.remove('hide');box.classList.add('ok');$('eksikT').textContent='Veriler güncel: satışlar dün dahil, stok bugünün.';$('eksikB').classList.add('hide');eksikIs=null;return}
+  box.classList.remove('ok');
+  const p=[];if(satEksik)p.push(`satışlar ${trDate(bas)} – ${trDate(bit)}`);if(stokEksik)p.push('bugünün stoğu');
+  $('eksikT').textContent='Eksik veri: '+p.join(' ve ');
+  eksikIs={sat:satEksik?aylaraBol(bas,bit):[],stok:stokEksik};
+  box.classList.remove('hide');
+  $('eksikB').classList.toggle('hide',!window.showDirectoryPicker);
+  if(!window.showDirectoryPicker)$('eksikS').textContent+='. Telefonda aşağıdaki bölümlerden dosyayı indirip seçebilirsin.';
+}
+$('eksikB').addEventListener('click',async()=>{
+  if(!eksikIs)return;const b=$('eksikB');b.disabled=true;
+  try{
+    if(eksikIs.sat.length){if(!await oto('satis',eksikIs.sat))return}
+    if(eksikIs.stok)await oto('stok');
+  }finally{b.disabled=false;await eksikKontrol().catch(()=>{})}
+});
+
+setLinks();load().then(eksikKontrol).catch(()=>{});
 }
 </script>
 </body>
