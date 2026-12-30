@@ -74,6 +74,17 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--soft)}
 .map{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
 .more{width:100%;margin-top:12px}
 .hide{display:none!important}
+[data-sk]{cursor:pointer}.row[data-sk]:hover,.drow:hover{background:var(--soft)}
+.pd{position:fixed;inset:0;z-index:15;background:rgba(0,0,0,.55);display:flex;justify-content:center;align-items:flex-start;padding:24px 12px;overflow-y:auto}
+.pdin{position:relative;background:var(--bg);border-radius:18px;width:min(980px,100%);padding:18px 16px 24px;box-shadow:0 10px 40px rgba(0,0,0,.35)}
+#pdX{position:sticky;top:0;float:right;margin-left:8px;z-index:1}.pdin h2{margin-top:4px}.pdt{margin-top:22px}
+body.noscroll{overflow:hidden}
+@media(max-width:600px){.pd{padding:0}.pdin{border-radius:0;min-height:100%}}
+.dash{display:grid;gap:8px 28px}@media(min-width:900px){.dash{grid-template-columns:1fr 1fr}.dash .wide{grid-column:1/-1}}
+.drow{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 4px;border-bottom:1px solid var(--line)}
+.drow>span:first-child{min-width:0}.drow .s{display:block;font-size:13px;color:var(--mut)}.drow b{white-space:nowrap}
+.dh{margin:12px 0 2px;font-size:15px}
+.route li .s{display:block;font-size:13px;color:var(--mut)}
 .giris{position:fixed;inset:0;z-index:20;background:var(--bg);display:grid;place-items:center;padding:16px}.giris.hide{display:none}
 .giris form{width:min(420px,100%);display:grid;gap:12px}.giris label{display:grid;gap:4px;font-size:14px;color:var(--mut)}
 .giris input{min-height:48px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-size:16px}
@@ -98,13 +109,13 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--soft)}
 </style>
 </head>
 <body>
-<div id="giris" class="giris hide"><form id="gForm"><h1>Stok ve transfer paneli</h1><p class="muted">Supabase'de oluşturduğun kullanıcıyla giriş yap.</p><p class="muted" style="font-size:12px">Sürüm 2026-12-30.9</p>
+<div id="giris" class="giris hide"><form id="gForm"><h1>Stok ve transfer paneli</h1><p class="muted">Supabase'de oluşturduğun kullanıcıyla giriş yap.</p><p class="muted" style="font-size:12px">Sürüm 2026-12-30.10</p>
 <label>E-posta<input type="email" id="gEmail" autocomplete="username" required></label>
 <label>Şifre<input type="password" id="gSifre" autocomplete="current-password" required></label>
 <button class="p" type="submit">Giriş yap</button><p class="muted" id="gMsg" aria-live="polite"></p></form></div>
 <header><div class="in"><h1>Stok ve transfer paneli</h1><p id="meta">Veri yükleniyor…</p></div></header>
 <nav><div class="in" role="tablist" id="tabs">
-<button role="tab" data-t="ozet">Özet</button>
+<button role="tab" data-t="ozet">Genel</button>
 <button role="tab" data-t="magaza">Mağaza</button>
 <button role="tab" data-t="urun">Ürün</button>
 <button role="tab" data-t="takviye">Takviye</button>
@@ -143,6 +154,7 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--soft)}
 <p class="muted" id="fMsg" aria-live="polite"></p>
 </div>
 <div class="kpis" id="kpis"></div>
+<div class="dash"><section><h2>Günün özeti</h2><div id="dbGun"></div></section><section><h2>Transfer uyarıları</h2><div id="dbTr"></div></section><section class="wide"><h2>Mağazada biten ürünler</h2><div id="dbBit"></div></section></div>
 <h2 id="trendH">Günlük satış</h2>
 <div class="bars" id="bars"></div><div class="axis" id="axis"></div>
 <h2>Mağazalar</h2>
@@ -387,7 +399,7 @@ function renderOzet(){
   h+=sts.map(o=>`<tr class="click" data-s="${o.i}"><td class="name">${esc(o.n)}</td><td>${n0(o.q1)}</td><td>${tl(o.c7)}</td><td>${n0(o.q30)}</td><td>${tl(o.c30)}</td><td>${n0(o.stok)}</td><td>${o.v>0?gunTxt(o.stok/o.v):'–'}</td><td>${o.kri?'<span class="tag kritik">'+n0(o.kri)+'</span>':'0'}</td></tr>`).join('');
   for(const [lbl,l] of [['Online kanallar',on],['Eşleşmeyen satış noktaları',yok]])if(l.length){const t=sum(l);h+=`<tr><td class="name">${esc(lbl)}<div class="muted">${esc(l.map(x=>x[0]).join(', '))}</div></td><td>${n0(t.q1)}</td><td>${tl(t.c7)}</td><td>${n0(t.q30)}</td><td>${tl(t.c30)}</td><td>–</td><td>–</td><td>–</td></tr>`}
   $('stTable').innerHTML=h+'</tbody>';
-  renderAylik();
+  renderAylik();renderDash();
 }
 function renderAylik(){
   const g=D.gunOzet,box=$('ayBox');if(!g||!Object.keys(g).length){box.classList.add('hide');return}
@@ -430,7 +442,7 @@ function renderMagaza(){
   $('mList').innerHTML=l.slice(0,mLimit).map(rowHtml).join('')+(l.length>mLimit?`<button class="more" id="mMore">${n0(l.length-mLimit)} ürün daha göster</button>`:'')+(l.length?'':'<p class="muted">Bu filtrede ürün yok.</p>');
 }
 function rowHtml(r){
-  return `<div class="row"><div><div class="t">${esc(pname(r.sk))}</div><div class="s">${esc(pcode(r.sk))}${r.ak==='0'?' · mağazada pasif':''}</div></div><span class="tag ${r.k}">${esc(STAT[r.k])}</span>
+  return `<div class="row" data-sk="${esc(r.sk)}" role="button" tabindex="0"><div><div class="t">${esc(pname(r.sk))}</div><div class="s">${esc(pcode(r.sk))}${r.ak==='0'?' · mağazada pasif':''}</div></div><span class="tag ${r.k}">${esc(STAT[r.k])}</span>
   <div class="n"><span><i>Stok</i> <b>${n0(r.s)}</b></span><span><i>Yeter gün</i> <b>${r.v>0?gunTxt(r.g):'–'}</b></span><span><i>Günlük ort.</i> ${n1(r.v)}</span><span><i>Dün</i> ${n0(r.q1)}</span><span><i>7g</i> ${n0(r.q7)}</span><span><i>30g</i> ${n0(r.q30)}</span>${r.need?`<span><i>İhtiyaç</i> <b>${n0(r.need)}</b></span>`:''}${r.give?`<span><i>Verebilir</i> ${n0(r.give)}</span>`:''}</div></div>`;
 }
 const uCache={};let uScroll=false;
@@ -466,7 +478,7 @@ function uVeri(b,e,sk){
   const key=JSON.stringify(prm),c=uCache[key];
   if(c)return c;
   uCache[key]={yukleniyor:true};
-  sb.rpc('fn_urun_kirilim',prm).then(({data,error})=>{uCache[key]=error?{hata:/fn_urun_kirilim|function/i.test(error.message)?'Bu dönem için veritabanına küçük bir ekleme gerekiyor. Son 30 gün içindeki dönemler çalışıyor.':error.message}:{l:data||[],tam:false};renderUrun()});
+  sb.rpc('fn_urun_kirilim',prm).then(({data,error})=>{uCache[key]=error?{hata:/fn_urun_kirilim|function/i.test(error.message)?'Bu dönem için veritabanına küçük bir ekleme gerekiyor. Son 30 gün içindeki dönemler çalışıyor.':error.message}:{l:data||[],tam:false};renderUrun();renderPd()});
   return uCache[key];
 }
 function renderUrun(){
@@ -493,16 +505,69 @@ function renderUrun(){
     }
   }
   $('uList').innerHTML=`<p class="muted">${esc(head)}</p>`+body;
-  const sk=ui.usk;if(!sk||!M.prod[sk]&&!M.P[sk]){$('uDet').innerHTML='';return}
-  const p=M.prod[sk]||{},rs=M.rows.filter(r=>r.sk===sk),P=M.P[sk];
+  $('uDet').innerHTML='';
+}
+/* ---------- ürün detayı (her ekrandan açılır) ---------- */
+let pdSk=null;
+function openPd(sk){if(!M||(!M.prod[sk]&&!M.P[sk]&&!D.stok[sk]))return;pdSk=sk;renderPd();$('pd').classList.remove('hide');document.body.classList.add('noscroll');$('pdC').scrollTop=0;$('pdX').focus()}
+function closePd(){pdSk=null;$('pd').classList.add('hide');document.body.classList.remove('noscroll')}
+function renderPd(){
+  const sk=pdSk;if(!sk||!M)return;
+  if(!M.rx)M.rx=new Map(M.rows.map(r=>[r.sk+'|'+r.si,r]));
+  const [b,e]=uAralik(),ok=/^\d{4}-\d{2}-\d{2}$/.test(b)&&/^\d{4}-\d{2}-\d{2}$/.test(e)&&b<=e;
+  const p=M.prod[sk]||{},P=M.P[sk];
   const dv=ok?uVeri(b,e,sk):{l:[]},dm={};for(const [y,a,c] of (dv.l||[]))dm[y]=[a,c];
-  const dt=v=>dv.yukleniyor?'…':v?n0(v[0]):'0';
-  rs.sort((x,y)=>((dm[M.st[y.si]]||[0])[0]-(dm[M.st[x.si]]||[0])[0])||y.q30-x.q30||y.s-x.s);
-  const stoksuz=Object.keys(dm).filter(y=>!rs.some(r=>M.st[r.si]===y));
-  $('uDet').innerHTML=`<h2>${esc(pname(sk))}</h2><p class="muted">${esc(pcode(sk))}${p.bar?' · barkod '+esc(p.bar):''}${p.fiyat?' · fiyat '+esc(tl(p.fiyat)):''}</p>
-  <div class="kpis"><div class="k"><b>${dv.yukleniyor?'…':n0((dv.l||[]).reduce((s,r)=>s+r[1],0))}</b><span>Seçili dönemde satış (${ok?trDate(b)+' – '+trDate(e):'tarih yok'})</span></div><div class="k"><b>${n0(rs.reduce((s,r)=>s+Math.max(0,r.s),0))}</b><span>Mağazalardaki stok</span></div><div class="k"><b>${n0(p.depo||0)}</b><span>Depo stoğu (STOK kolonu)</span></div></div>
-  ${D.stok[sk]?'':'<p class="banner">Bu ürün stok dosyasında yok, bu yüzden yeter gün hesaplanmadı.</p>'}${dv.hata?`<p class="banner">${esc(dv.hata)}</p>`:''}<div class="scroll"><table><thead><tr><th class="name">Mağaza</th><th>Dönem satış</th><th>Stok</th><th>30g</th><th>Günlük ort.</th><th>Yeter gün</th><th>Durum</th></tr></thead><tbody>${rs.map(r=>`<tr><td class="name">${esc(M.st[r.si])}</td><td>${dt(dm[M.st[r.si]])}</td><td>${n0(r.s)}</td><td>${n0(r.q30)}</td><td>${n1(r.v)}</td><td>${r.v>0?gunTxt(r.g):'–'}</td><td><span class="tag ${r.k}">${esc(STAT[r.k])}</span></td></tr>`).join('')}${stoksuz.map(y=>`<tr><td class="name">${esc(yerAd(y))}</td><td>${n0(dm[y][0])}</td><td>–</td><td>–</td><td>–</td><td>–</td><td></td></tr>`).join('')}</tbody></table></div>`;
-  if(uScroll){uScroll=false;$('uDet').scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}
+  const L=[];
+  M.st.forEach((n,i)=>{const r=M.rx.get(sk+'|'+i),d=dm[n];if(r||d)L.push({n,q:d?d[0]:0,c:d?d[1]:0,r})});
+  for(const y of Object.keys(dm))if(!M.st.includes(y))L.push({n:yerAd(y),q:dm[y][0],c:dm[y][1],r:null,x:1});
+  L.sort((x,y)=>y.q-x.q||((y.r||{}).q30||0)-((x.r||{}).q30||0)||((y.r||{}).s||0)-((x.r||{}).s||0));
+  const tq=L.reduce((s,o)=>s+o.q,0),tc=L.reduce((s,o)=>s+o.c,0),ms=L.reduce((s,o)=>s+(o.r?Math.max(0,o.r.s):0),0);
+  const cm=+D.satisSon.slice(5,7)-1,ch=[['dun','Son gün'],['son7','Son 7 gün'],['son30','Son 30 gün'],['buay','Bu ay']];for(let i=cm-1;i>=0;i--)ch.push(['ay'+i,AYLAR[i]]);
+  const yk=dv.yukleniyor?'…':null;
+  $('pdC').innerHTML=`<h2 id="pdH">${esc(pname(sk))}</h2><p class="muted">${esc(pcode(sk))}${p.bar?' · barkod '+esc(p.bar):''}${p.fiyat?' · fiyat '+esc(tl(p.fiyat)):''}</p>
+  <div class="chips" id="pdPer" aria-label="Dönem">${ch.map(([k,l])=>`<button type="button" data-pp="${k}" aria-pressed="${ui.up===k}">${esc(l)}</button>`).join('')}</div>
+  <div class="kpis"><div class="k hot"><b>${yk||n0(tq)}</b><span>Satış adedi · ${ok?esc(trDate(b)+' – '+trDate(e)):'tarih yok'}</span></div><div class="k"><b>${yk||esc(tl(tc))}</b><span>Ciro, aynı dönem</span></div><div class="k"><b>${n0(ms)}</b><span>Mağazalardaki stok</span></div><div class="k"><b>${n0(p.depo||0)}</b><span>Depo stoğu</span></div><div class="k"><b>${n0(P?P.on30:0)}</b><span>Online, son 30 gün</span></div></div>
+  ${D.stok[sk]?'':'<p class="banner">Bu ürün stok dosyasında yok, bu yüzden yeter gün hesaplanmadı.</p>'}${dv.hata?`<p class="banner">${esc(dv.hata)}</p>`:''}
+  <h3 class="pdt">Mağaza satışları, çoktan aza</h3>
+  <div class="scroll"><table><thead><tr><th class="name">Mağaza</th><th>Satış</th><th>Ciro</th><th>Stok</th><th>Günlük ort.</th><th>Yeter gün</th><th>Durum</th></tr></thead><tbody>${L.map(o=>{const r=o.r;return `<tr><td class="name">${esc(o.n)}</td><td><b>${yk||n0(o.q)}</b></td><td>${yk||tl(o.c)}</td><td>${r?n0(r.s):'–'}</td><td>${r?n1(r.v):'–'}</td><td>${r&&r.v>0?gunTxt(r.g):'–'}</td><td>${r?`<span class="tag ${r.k}">${esc(STAT[r.k])}</span>`:''}</td></tr>`}).join('')}</tbody></table></div>`;
+}
+document.addEventListener('click',e=>{
+  const g=e.target.closest('[data-go]');if(g){show(g.dataset.go);scrollTo(0,0);return}
+  if(e.target.closest('#pd')){if(e.target.id==='pd'||e.target.closest('#pdX'))closePd();const b=e.target.closest('button[data-pp]');if(b){ui.up=b.dataset.pp;renderPd();renderUrun();snap()}return}
+  if(e.target.closest('button,a,select,input,label'))return;
+  const r=e.target.closest('[data-sk]');if(r)openPd(r.dataset.sk);
+});
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&pdSk){closePd();return}
+  if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('[data-sk]')){e.preventDefault();openPd(e.target.dataset.sk)}
+});
+
+/* ---------- genel bakış ---------- */
+function renderDash(){
+  const {rows,moves,st}=M;
+  // Günün özeti: son satış günü
+  const di=D.gunler.indexOf(D.satisSon),agg={},sto={};
+  const yer=D.satisMagaza.map(n=>{const s=storeOf(n);return st.includes(s)?s:s==='@online'?'Online':'Diğer'});
+  let tq=0,tc=0;
+  for(const [d,mi,sk,q,c] of D.satis){if(d!==di)continue;tq+=q;tc+=c;(agg[sk]||(agg[sk]=[0,0]))[0]+=q;agg[sk][1]+=c;const y=yer[mi];(sto[y]||(sto[y]=[0,0]))[0]+=q;sto[y][1]+=c}
+  const tp=Object.entries(agg).sort((a,b)=>b[1][0]-a[1][0]).slice(0,5),ts=Object.entries(sto).filter(([y])=>st.includes(y)).sort((a,b)=>b[1][1]-a[1][1]).slice(0,3);
+  $('dbGun').innerHTML=`<p class="muted">${esc(trDate(D.satisSon))}: ${n0(tq)} adet, ${esc(tl(tc))}.${ts.length?' En çok ciro: '+esc(ts.map(([y,v])=>y+' '+tl(v[1])).join(', '))+'.':''}</p>`
+    +'<h4 class="dh">Günün en çok satanları</h4>'+tp.map(([sk,v],i)=>`<div class="drow" data-sk="${esc(sk)}" role="button" tabindex="0"><span>${i+1}. ${esc(pname(sk))}</span><b>${n0(v[0])} adet</b></div>`).join('');
+  // Transfer uyarıları
+  const u=moves.slice().sort((a,b)=>(a.r.k==='tukendi'?0:1)-(b.r.k==='tukendi'?0:1)||a.r.g-b.r.g||b.r.v-a.r.v);
+  const rc=new Set(moves.map(m=>m.from+'>'+m.to)).size,mq=moves.reduce((s,m)=>s+m.q,0);
+  $('dbTr').innerHTML=`<p class="muted">${n0(rc)} rota, ${n0(mq)} adet öneri. En acilleri, alan mağazada stoğu bitenler önce:</p>`
+    +u.slice(0,8).map(m=>`<div class="drow" data-sk="${esc(m.sk)}" role="button" tabindex="0"><span>${esc(pname(m.sk))}<span class="s">${esc(st[m.from])} (stok ${n0(m.d.s)}) → ${esc(st[m.to])} (stok ${n0(m.r.s)})</span></span><b>${n0(m.q)} adet</b></div>`).join('')
+    +(moves.length?'':'<p class="muted">Transfer önerisi yok.</p>')+`<button type="button" class="more" data-go="transfer">Transfer planını aç</button>`;
+  // Mağazada biten ürünler
+  const src={};for(const m of moves)(src[m.sk+'|'+m.to]||(src[m.sk+'|'+m.to]=[])).push(st[m.from]);
+  for(const d of M.depo)(src[d.sk+'|'+d.to]||(src[d.sk+'|'+d.to]=[])).push('Depo');
+  const bt=rows.filter(r=>r.k==='tukendi').sort((a,b)=>b.v-a.v);
+  const bs={};for(const r of bt)bs[st[r.si]]=(bs[st[r.si]]||0)+1;
+  const bsT=Object.entries(bs).sort((a,b)=>b[1]-a[1]).slice(0,3);
+  $('dbBit').innerHTML=`<p class="muted">Satışı olup mağazada stoğu biten ${n0(bt.length)} kalem.${bsT.length?' En çok: '+esc(bsT.map(([n,c])=>n+' '+n0(c)).join(', '))+'.':''} Satışı en hızlı olanlar önce:</p>`
+    +bt.slice(0,12).map(r=>{const s=src[r.sk+'|'+r.si];return `<div class="drow" data-sk="${esc(r.sk)}" role="button" tabindex="0"><span>${esc(pname(r.sk))}<span class="s">${esc(st[r.si])} · günde ${n1(r.v)} adet · ${s?'kaynak: '+esc(s.join(', ')):'kaynak yok'}</span></span><span class="tag tukendi">Tükendi</span></div>`}).join('')
+    +(bt.length?`<button type="button" class="more" data-go="takviye">Takviye listesini aç</button>`:'');
 }
 let tLimit=80;
 function renderTakviye(){
@@ -512,7 +577,7 @@ function renderTakviye(){
   for(const e of M.eksik)(src[e.sk+'|'+e.to]||(src[e.sk+'|'+e.to]=[])).push('Kaynak yok '+n0(e.q));
   const l=M.rows.filter(r=>r.need>0&&(f<0||r.si===f)).sort((a,b)=>a.g-b.g||b.v-a.v);
   $('tInfo').textContent=`Yeter günü ${cfg.kri} günün altına düşen ${n0(l.length)} kalem. İhtiyaç, stoğu ${cfg.hed} güne tamamlayacak adettir.`;
-  $('tList').innerHTML=l.slice(0,tLimit).map(r=>`<div class="row"><div><div class="t">${esc(pname(r.sk))}</div><div class="s">${esc(M.st[r.si])} · ${esc(pcode(r.sk))}</div></div><span class="tag ${r.k}">${esc(STAT[r.k])}</span><div class="n"><span><i>Stok</i> <b>${n0(r.s)}</b></span><span><i>Yeter gün</i> <b>${gunTxt(r.g)}</b></span><span><i>Günlük ort.</i> ${n1(r.v)}</span><span><i>İhtiyaç</i> <b>${n0(r.need)}</b></span><span><i>Kaynak</i> ${esc((src[r.sk+'|'+r.si]||[]).join(', '))}</span></div></div>`).join('')+(l.length>tLimit?`<button class="more" id="tMore">${n0(l.length-tLimit)} kalem daha göster</button>`:'')+(l.length?'':'<p class="muted">Takviye gereken ürün yok.</p>');
+  $('tList').innerHTML=l.slice(0,tLimit).map(r=>`<div class="row" data-sk="${esc(r.sk)}" role="button" tabindex="0"><div><div class="t">${esc(pname(r.sk))}</div><div class="s">${esc(M.st[r.si])} · ${esc(pcode(r.sk))}</div></div><span class="tag ${r.k}">${esc(STAT[r.k])}</span><div class="n"><span><i>Stok</i> <b>${n0(r.s)}</b></span><span><i>Yeter gün</i> <b>${gunTxt(r.g)}</b></span><span><i>Günlük ort.</i> ${n1(r.v)}</span><span><i>İhtiyaç</i> <b>${n0(r.need)}</b></span><span><i>Kaynak</i> ${esc((src[r.sk+'|'+r.si]||[]).join(', '))}</span></div></div>`).join('')+(l.length>tLimit?`<button class="more" id="tMore">${n0(l.length-tLimit)} kalem daha göster</button>`:'')+(l.length?'':'<p class="muted">Takviye gereken ürün yok.</p>');
 }
 function routes(){
   const f=+ui.trs,g={};
@@ -521,15 +586,16 @@ function routes(){
   const sortq=a=>a.sort((x,y)=>y.items.reduce((s,i)=>s+i.q,0)-x.items.reduce((s,i)=>s+i.q,0));
   return [sortq(Object.values(g)),sortq(Object.values(dg))];
 }
-function routeText(r){return `${r.from} → ${r.to}\n`+r.items.map(i=>`- ${pname(i.sk)} (${pcode(i.sk)}): ${n0(i.q)} adet`).join('\n')}
+function stokYazi(r,x){return `${r.from} stok ${n0(x.d?x.d.s:Math.max(0,(M.prod[x.sk]||{}).depo||0))} · ${r.to} stok ${n0(x.r.s)}`}
+function routeText(r){return `${r.from} → ${r.to}\n`+r.items.map(i=>`- ${pname(i.sk)} (${pcode(i.sk)}): ${n0(i.q)} adet (${stokYazi(r,i)})`).join('\n')}
 function renderTransfer(){
   const [rt,dp]=routes();
   const tq=rt.reduce((s,r)=>s+r.items.reduce((a,i)=>a+i.q,0),0),eks=M.eksik.filter(e=>+ui.trs<0||e.to===+ui.trs);
   $('trInfo').textContent=`Fazla stoğu olan (${cfg.faz} günden fazla ya da satışı olmayan) mağazalardan, ${cfg.kri} günün altına düşen mağazalara. ${n0(rt.length)} rota, ${n0(tq)} adet. Gönderen mağazada en az ${cfg.hed} günlük stok ve ${cfg.min} adet kalır.`;
-  const box=(r,i,pre)=>`<div class="route"><header><h3>${esc(r.from)} <span class="arr">→</span> ${esc(r.to)}</h3><button data-copy="${pre}${i}">Kopyala</button></header><ul>${r.items.map(x=>`<li><span>${esc(pname(x.sk))}<span class="muted"> · ${esc(pcode(x.sk))}</span></span><b>${n0(x.q)} adet</b></li>`).join('')}</ul></div>`;
+  const box=(r,i,pre)=>`<div class="route"><header><h3>${esc(r.from)} <span class="arr">→</span> ${esc(r.to)}</h3><button data-copy="${pre}${i}">Kopyala</button></header><ul>${r.items.map(x=>`<li data-sk="${esc(x.sk)}"><span>${esc(pname(x.sk))}<span class="muted"> · ${esc(pcode(x.sk))}</span><span class="s">${esc(stokYazi(r,x))}</span></span><b>${n0(x.q)} adet</b></li>`).join('')}</ul></div>`;
   $('trList').innerHTML=(rt.length?rt.map((r,i)=>box(r,i,'r')).join(''):'<p class="muted">Mağazalar arası transfer önerisi yok.</p>')
    +(dp.length?'<h2>Depodan sevk</h2>'+dp.map((r,i)=>box(r,i,'d')).join(''):'')
-   +(eks.length?`<h2>Kaynak bulunamayanlar</h2><p class="muted">Ne mağazalarda fazlası ne depoda stoğu olan ${n0(eks.length)} kalem. Satın alma için bakılabilir.</p>`+eks.sort((a,b)=>b.q-a.q).slice(0,40).map(e=>`<div class="row"><div><div class="t">${esc(pname(e.sk))}</div><div class="s">${esc(M.st[e.to])}</div></div><b>${n0(e.q)} adet</b></div>`).join(''):'');
+   +(eks.length?`<h2>Kaynak bulunamayanlar</h2><p class="muted">Ne mağazalarda fazlası ne depoda stoğu olan ${n0(eks.length)} kalem. Satın alma için bakılabilir.</p>`+eks.sort((a,b)=>b.q-a.q).slice(0,40).map(e=>`<div class="row" data-sk="${esc(e.sk)}" role="button" tabindex="0"><div><div class="t">${esc(pname(e.sk))}</div><div class="s">${esc(M.st[e.to])}</div></div><b>${n0(e.q)} adet</b></div>`).join(''):'');
 }
 function renderAyar(){
   $('sPen').value=cfg.pen;$('sKri').value=cfg.kri;$('sHed').value=cfg.hed;$('sFaz').value=cfg.faz;$('sMin').value=cfg.min;$('sKay').value=cfg.kay;
@@ -590,8 +656,8 @@ $('uSira').addEventListener('change',e=>{ui.us=e.target.value;renderUrun();snap(
 $('uPer').addEventListener('click',e=>{const b=e.target.closest('button[data-p]');if(!b)return;ui.up=b.dataset.p;if(ui.up==='ozel'&&!ui.ub){ui.ue=D.satisSon;ui.ub=D.satisSon.slice(0,8)+'01'}renderUrun();snap()});
 $('uBas').addEventListener('change',e=>{ui.ub=e.target.value;renderUrun();snap()});
 $('uBit').addEventListener('change',e=>{ui.ue=e.target.value;renderUrun();snap()});
-const pick=e=>{const r=e.target.closest('[data-sk]');if(!r)return;ui.usk=r.dataset.sk;uScroll=true;renderUrun();snap()};
-$('uList').addEventListener('click',pick);$('uList').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pick(e)}});
+
+
 $('tSel').addEventListener('change',e=>{ui.ts=e.target.value;tLimit=80;renderTakviye();snap()});
 $('tList').addEventListener('click',e=>{if(e.target.id==='tMore'){tLimit+=150;renderTakviye()}});
 $('trSel').addEventListener('change',e=>{ui.trs=e.target.value;renderTransfer();snap()});
@@ -730,5 +796,6 @@ $('eksikB').addEventListener('click',async()=>{
 setLinks();load().then(eksikKontrol).catch(()=>{});
 }
 </script>
+<div id="pd" class="pd hide" role="dialog" aria-modal="true" aria-labelledby="pdH"><div class="pdin"><button type="button" id="pdX">Kapat</button><div id="pdC"></div></div></div>
 </body>
 </html>
