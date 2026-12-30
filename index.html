@@ -109,7 +109,7 @@ body.noscroll{overflow:hidden}
 </style>
 </head>
 <body>
-<div id="giris" class="giris hide"><form id="gForm"><h1>Stok ve transfer paneli</h1><p class="muted">Supabase'de oluşturduğun kullanıcıyla giriş yap.</p><p class="muted" style="font-size:12px">Sürüm 2026-12-30.10</p>
+<div id="giris" class="giris hide"><form id="gForm"><h1>Stok ve transfer paneli</h1><p class="muted">Supabase'de oluşturduğun kullanıcıyla giriş yap.</p><p class="muted" style="font-size:12px">Sürüm 2026-12-30.11</p>
 <label>E-posta<input type="email" id="gEmail" autocomplete="username" required></label>
 <label>Şifre<input type="password" id="gSifre" autocomplete="current-password" required></label>
 <button class="p" type="submit">Giriş yap</button><p class="muted" id="gMsg" aria-live="polite"></p></form></div>
@@ -685,16 +685,34 @@ function stokRpc(a){const h=a[0].map(x=>String(x).trim());
     for(const [n,i,j] of mags){const q=num(r[i]),x=j<0?'':String(r[j]).trim(),ak=x==='Aktif'?'1':x==='Pasif'?'0':'-';if(q||ak==='1')stok.push([n,sk,q,ak])}}
   return {mags:mags.map(m=>m[0]),urun,stok}}
 async function rpc(fn,args){const {data,error}=await sb.rpc(fn,args);if(error)throw new Error(fn+': '+error.message);return data}
+/* dosya adları: "Satış 01-18 Mart 2026", "Stok 30 Aralık 2026" */
+const gAy=d=>[+d.slice(8,10),AYLAR[+d.slice(5,7)-1],d.slice(0,4)];
+function aralikAdi(b,e){const [g1,a1,y1]=gAy(b),[g2,a2,y2]=gAy(e),p=n=>String(n).padStart(2,'0');
+  if(b===e)return `${p(g1)} ${a1} ${y1}`;if(a1===a2&&y1===y2)return `${p(g1)}-${p(g2)} ${a1} ${y1}`;
+  return y1===y2?`${p(g1)} ${a1} - ${p(g2)} ${a2} ${y2}`:`${p(g1)} ${a1} ${y1} - ${p(g2)} ${a2} ${y2}`}
+const asciiAd=t=>t.replace(/[çÇğĞıİöÖşŞüÜ]/g,c=>({ç:'c',Ç:'C',ğ:'g',Ğ:'G',ı:'i',İ:'I',ö:'o',Ö:'O',ş:'s',Ş:'S',ü:'u',Ü:'U'})[c]).replace(/[^A-Za-z0-9-]+/g,'_');
+async function adlandir(h,e,ad,eskiAd){
+  // İndirilen dosyaya anlaşılır ad verir. Klasöre yazma izni yoksa dosya olduğu gibi kalır.
+  try{if(!h||!e||!ad)return null;if(await h.queryPermission({mode:'readwrite'})!=='granted')return null;
+    const uz=(eskiAd.match(/\.[a-z0-9]+$/i)||['.xlsx'])[0];let yeni=ad+uz;
+    if(yeni===eskiAd)return yeni;
+    for(let i=2;i<50;i++){try{await h.getFileHandle(yeni);yeni=`${ad} (${i})${uz}`}catch(x){break}}
+    if(e.move){try{await e.move(yeni);return yeni}catch(x){}}
+    const f=await e.getFile(),n=await h.getFileHandle(yeni,{create:true}),w=await n.createWritable();await w.write(f);await w.close();
+    await h.removeEntry(eskiAd);return yeni}catch(x){return null}
+}
 async function yukle(list,msg,et='',yenile=true){
   msg=msg||$('fMsg');
   for(const {f,a,k} of list){
-    if(k==='satis'){const g=satisRpc(a),days=Object.keys(g).sort();
+    const it=list.find(x=>x.a===a);
+    if(k==='satis'){const g=satisRpc(a),days=Object.keys(g).sort();if(days.length)it.ad='Satış '+aralikAdi(days[0],days[days.length-1]);
       for(let i=0;i<days.length;i++){msg.textContent=`${et}Satış yükleniyor… ${i+1}/${days.length} gün`;await rpc('fn_satis_gun_yukle',{p_tarih:days[i],p_satirlar:g[days[i]],p_kaynak:'web'})}}
-    else{const {mags,urun,stok}=stokRpc(a),P=800,n=Math.max(1,Math.ceil(urun.length/P)),bugun=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Istanbul'}).format(new Date());
+    else{const {mags,urun,stok}=stokRpc(a),P=800,n=Math.max(1,Math.ceil(urun.length/P)),bugun=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Istanbul'}).format(new Date());it.ad='Stok '+aralikAdi(bugun,bugun);
       for(let i=0;i<n;i++){msg.textContent=`${et}Stok yükleniyor… ${i+1}/${n}`;const up=urun.slice(i*P,(i+1)*P),s=new Set(up.map(u=>u[0]));
         await rpc('fn_stok_yukle',{p_tarih:bugun,p_parca:i,p_son:i===n-1,p_magazalar:mags,p_urunler:up,p_stok:stok.filter(r=>s.has(r[1])),p_kaynak:'web'})}}
     try{const d=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Istanbul'}).format(new Date());
-      await sb.storage.from('ham').upload(`${d.slice(0,4)}/${d.slice(5,7)}/${d}_${k}_${Date.now()}.xlsx`,f,{upsert:false})}catch(e){}
+      const ad=it.ad?asciiAd(it.ad):d+'_'+k;
+      await sb.storage.from('ham').upload(`${d.slice(0,4)}/${d.slice(5,7)}/${ad}_${Date.now()}.xlsx`,f,{upsert:false})}catch(e){}
   }
   if(!yenile)return;
   msg.textContent='Yüklendi, panel yenileniyor…';await load();await eksikKontrol().catch(()=>{});
@@ -715,8 +733,9 @@ const kv=(k,v)=>new Promise(res=>{try{const r=indexedDB.open('stok-web',1);r.onu
 const bekle=ms=>new Promise(r=>setTimeout(r,ms));
 async function klasor(){
   let h=await kv('dir');
-  if(h){try{if(await h.queryPermission({mode:'read'})==='granted'||await h.requestPermission({mode:'read'})==='granted')return h}catch(e){}}
-  h=await window.showDirectoryPicker({id:'mclub-indirilenler',mode:'read',startIn:'downloads'});await kv('dir',h);return h;
+  if(h){try{if(await h.queryPermission({mode:'readwrite'})==='granted'||await h.requestPermission({mode:'readwrite'})==='granted')return h}catch(e){}
+    try{if(await h.queryPermission({mode:'read'})==='granted')return h}catch(e){}}
+  h=await window.showDirectoryPicker({id:'mclub-indirilenler',mode:'readwrite',startIn:'downloads'});await kv('dir',h);return h;
 }
 function indir(url){const a=document.createElement('a');a.href=url;a.rel='noopener';a.style.display='none';document.body.appendChild(a);a.click();setTimeout(()=>a.remove(),1000)}
 async function bekleDosya(h,k,t0,goruldu,msg,etiket){
@@ -727,7 +746,7 @@ async function bekleDosya(h,k,t0,goruldu,msg,etiket){
       if(e.kind!=='file'||!/\.(xlsx|xls|csv)$/i.test(ad))continue;
       const f=await e.getFile();const key=ad+'|'+f.lastModified+'|'+f.size;
       if(f.lastModified<t0||goruldu.has(key))continue;goruldu.add(key);
-      try{const a=await aoa(f);if(kind(a)===k)return {f,a,k}}catch(err){}
+      try{const a=await aoa(f);if(kind(a)===k)return {f,a,k,e,dosya:ad}}catch(err){}
     }
   }
   return null;
@@ -744,7 +763,10 @@ async function oto(k,ozel){
       indir(is.url);
       const bulunan=await bekleDosya(h,k,t0,goruldu,msg,et);
       if(!bulunan){msg.textContent=`${et}"${h.name}" klasöründe yeni ${k==='satis'?'satış':'stok'} dosyası bulunamadı. Chrome'un indirdiği klasörü seçmek için yukarıdan klasörü değiştir.`+(i?` Önceki ${i} dosya yüklendi.`:'');return false}
-      await yukle([bulunan],msg,et,i===isler.length-1);
+      await yukle([bulunan],msg,et,false);
+      const yeni=await adlandir(h,bulunan.e,bulunan.ad,bulunan.dosya);
+      if(i===isler.length-1){msg.textContent='Yüklendi, panel yenileniyor…';await load();await eksikKontrol().catch(()=>{})}
+      msg.textContent=`${et}Yüklendi`+(yeni?`, dosya adı: ${yeni}`:'')+'.';
     }
     if(isler.length>1)msg.textContent=`${isler.length} ayın satışları yüklendi.`;
     return true;
@@ -755,7 +777,7 @@ function klasorYaz(h){$('otoInfo').innerHTML=h?`Otomatik yükleme klasörü: <b>
 if(window.showDirectoryPicker){
   for(const b of [$('otoS'),$('otoK')])b.classList.remove('hide');
   kv('dir').then(klasorYaz);
-  $('otoInfo').addEventListener('click',async e=>{if(e.target.id!=='kDeg')return;e.preventDefault();try{const h=await window.showDirectoryPicker({id:'mclub-indirilenler',mode:'read',startIn:'downloads'});await kv('dir',h);klasorYaz(h)}catch(err){}});
+  $('otoInfo').addEventListener('click',async e=>{if(e.target.id!=='kDeg')return;e.preventDefault();try{const h=await window.showDirectoryPicker({id:'mclub-indirilenler',mode:'readwrite',startIn:'downloads'});await kv('dir',h);klasorYaz(h)}catch(err){}});
   $('otoS').addEventListener('click',()=>oto('satis'));$('otoK').addEventListener('click',()=>oto('stok'));
 }else $('otoInfo').textContent='Telefonda: Dosyayı indir, sonra Dosyayı seç ile yükle.';
 
