@@ -98,7 +98,7 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--soft)}
 </style>
 </head>
 <body>
-<div id="giris" class="giris hide"><form id="gForm"><h1>Stok ve transfer paneli</h1><p class="muted">Supabase'de oluşturduğun kullanıcıyla giriş yap.</p><p class="muted" style="font-size:12px">Sürüm 2026-12-30.7</p>
+<div id="giris" class="giris hide"><form id="gForm"><h1>Stok ve transfer paneli</h1><p class="muted">Supabase'de oluşturduğun kullanıcıyla giriş yap.</p><p class="muted" style="font-size:12px">Sürüm 2026-12-30.8</p>
 <label>E-posta<input type="email" id="gEmail" autocomplete="username" required></label>
 <label>Şifre<input type="password" id="gSifre" autocomplete="current-password" required></label>
 <button class="p" type="submit">Giriş yap</button><p class="muted" id="gMsg" aria-live="polite"></p></form></div>
@@ -582,7 +582,7 @@ async function klasor(){
   if(h){try{if(await h.queryPermission({mode:'read'})==='granted'||await h.requestPermission({mode:'read'})==='granted')return h}catch(e){}}
   h=await window.showDirectoryPicker({id:'mclub-indirilenler',mode:'read',startIn:'downloads'});await kv('dir',h);return h;
 }
-function indir(url){const fr=document.createElement('iframe');fr.style.display='none';fr.src=url;document.body.appendChild(fr);setTimeout(()=>fr.remove(),120000)}
+function indir(url){const a=document.createElement('a');a.href=url;a.rel='noopener';a.style.display='none';document.body.appendChild(a);a.click();setTimeout(()=>a.remove(),1000)}
 async function bekleDosya(h,k,t0,goruldu,msg,etiket){
   for(let i=0;i<150;i++){
     await bekle(2000);const sn=Math.round((Date.now()-t0)/1000);
