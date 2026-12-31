@@ -84,7 +84,7 @@ body.noscroll{overflow:hidden}
 .drow{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 4px;border-bottom:1px solid var(--line)}
 .drow>span:first-child{min-width:0}.drow .s{display:block;font-size:13px;color:var(--mut)}.drow b{white-space:nowrap}
 .dh{margin:12px 0 2px;font-size:15px}
-.route li .s{display:block;font-size:13px;color:var(--mut)}
+.route li .s{display:block;font-size:13px;color:var(--mut)}.route li .trq{text-align:right}.route li .trq span{display:block;font-size:12px;font-weight:400;color:var(--mut)}
 .giris{position:fixed;inset:0;z-index:20;background:var(--bg);display:grid;place-items:center;padding:16px}.giris.hide{display:none}
 .giris form{width:min(420px,100%);display:grid;gap:12px}.giris label{display:grid;gap:4px;font-size:14px;color:var(--mut)}
 .giris input{min-height:48px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-size:16px}
@@ -109,7 +109,7 @@ body.noscroll{overflow:hidden}
 </style>
 </head>
 <body>
-<div id="giris" class="giris hide"><form id="gForm"><h1>Stok ve transfer paneli</h1><p class="muted">Supabase'de oluşturduğun kullanıcıyla giriş yap.</p><p class="muted" style="font-size:12px">Sürüm 2026-12-30.11</p>
+<div id="giris" class="giris hide"><form id="gForm"><h1>Stok ve transfer paneli</h1><p class="muted">Supabase'de oluşturduğun kullanıcıyla giriş yap.</p><p class="muted" style="font-size:12px">Sürüm 2026-12-31.1</p>
 <label>E-posta<input type="email" id="gEmail" autocomplete="username" required></label>
 <label>Şifre<input type="password" id="gSifre" autocomplete="current-password" required></label>
 <button class="p" type="submit">Giriş yap</button><p class="muted" id="gMsg" aria-live="polite"></p></form></div>
@@ -586,13 +586,34 @@ function routes(){
   const sortq=a=>a.sort((x,y)=>y.items.reduce((s,i)=>s+i.q,0)-x.items.reduce((s,i)=>s+i.q,0));
   return [sortq(Object.values(g)),sortq(Object.values(dg))];
 }
-function stokYazi(r,x){return `${r.from} stok ${n0(x.d?x.d.s:Math.max(0,(M.prod[x.sk]||{}).depo||0))} · ${r.to} stok ${n0(x.r.s)}`}
+// Transfer satırında iki mağazanın stoğu ve 30/60/90 günlük satışı
+let trHiz=null;
+function trHizYukle(){
+  const sk=[...new Set([...M.moves,...M.depo].map(m=>m.sk))];
+  if(trHiz&&trHiz.D===D&&sk.every(k=>trHiz.req.has(k)))return;
+  trHiz={D,req:new Set(sk),m:null,yukleniyor:true};const t=trHiz;
+  if(!sk.length){t.yukleniyor=false;t.m=new Map();return}
+  sb.rpc('fn_transfer_hiz',{p_skler:sk}).then(({data,error})=>{if(trHiz!==t)return;t.yukleniyor=false;
+    if(error){t.hata=true}else{t.m=new Map((data||[]).map(([mg,k,a,b,c])=>[mg+'|'+k,[+a||0,+b||0,+c||0]]))}
+    renderTransfer()}).catch(()=>{t.yukleniyor=false;t.hata=true;renderTransfer()});
+}
+function hizOf(mg,sk,row){
+  if(trHiz&&trHiz.m){const v=trHiz.m.get(mg+'|'+sk)||[0,0,0];return `30g ${n0(v[0])} / 60g ${n0(v[1])} / 90g ${n0(v[2])}`}
+  if(trHiz&&trHiz.yukleniyor)return `30g ${n0(row?row.q30:0)} / 60g … / 90g …`;
+  return `30g ${n0(row?row.q30:0)}`;
+}
+function trSatir(r,x){
+  const gon=x.d?`${r.from}: stok ${n0(x.d.s)} · satış ${hizOf(r.from,x.sk,x.d)}`:`Depo: stok ${n0(Math.max(0,(M.prod[x.sk]||{}).depo||0))}`;
+  return [gon,`${r.to}: stok ${n0(x.r.s)} · satış ${hizOf(r.to,x.sk,x.r)}`];
+}
+function stokYazi(r,x){return trSatir(r,x).join(' | ')}
 function routeText(r){return `${r.from} → ${r.to}\n`+r.items.map(i=>`- ${pname(i.sk)} (${pcode(i.sk)}): ${n0(i.q)} adet (${stokYazi(r,i)})`).join('\n')}
 function renderTransfer(){
+  trHizYukle();
   const [rt,dp]=routes();
   const tq=rt.reduce((s,r)=>s+r.items.reduce((a,i)=>a+i.q,0),0),eks=M.eksik.filter(e=>+ui.trs<0||e.to===+ui.trs);
-  $('trInfo').textContent=`Fazla stoğu olan (${cfg.faz} günden fazla ya da satışı olmayan) mağazalardan, ${cfg.kri} günün altına düşen mağazalara. ${n0(rt.length)} rota, ${n0(tq)} adet. Gönderen mağazada en az ${cfg.hed} günlük stok ve ${cfg.min} adet kalır.`;
-  const box=(r,i,pre)=>`<div class="route"><header><h3>${esc(r.from)} <span class="arr">→</span> ${esc(r.to)}</h3><button data-copy="${pre}${i}">Kopyala</button></header><ul>${r.items.map(x=>`<li data-sk="${esc(x.sk)}"><span>${esc(pname(x.sk))}<span class="muted"> · ${esc(pcode(x.sk))}</span><span class="s">${esc(stokYazi(r,x))}</span></span><b>${n0(x.q)} adet</b></li>`).join('')}</ul></div>`;
+  $('trInfo').textContent=`Fazla stoğu olan (${cfg.faz} günden fazla ya da satışı olmayan) mağazalardan, ${cfg.kri} günün altına düşen mağazalara. ${n0(rt.length)} rota, ${n0(tq)} adet transfer. Gönderen mağazada en az ${cfg.hed} günlük stok ve ${cfg.min} adet kalır.`;
+  const box=(r,i,pre)=>`<div class="route"><header><h3>${esc(r.from)} <span class="arr">→</span> ${esc(r.to)}</h3><button data-copy="${pre}${i}">Kopyala</button></header><ul>${r.items.map(x=>`<li data-sk="${esc(x.sk)}"><span>${esc(pname(x.sk))}<span class="muted"> · ${esc(pcode(x.sk))}</span>${trSatir(r,x).map(t=>`<span class="s">${esc(t)}</span>`).join('')}</span><b class="trq"><span>Transfer</span>${n0(x.q)} adet</b></li>`).join('')}</ul></div>`;
   $('trList').innerHTML=(rt.length?rt.map((r,i)=>box(r,i,'r')).join(''):'<p class="muted">Mağazalar arası transfer önerisi yok.</p>')
    +(dp.length?'<h2>Depodan sevk</h2>'+dp.map((r,i)=>box(r,i,'d')).join(''):'')
    +(eks.length?`<h2>Kaynak bulunamayanlar</h2><p class="muted">Ne mağazalarda fazlası ne depoda stoğu olan ${n0(eks.length)} kalem. Satın alma için bakılabilir.</p>`+eks.sort((a,b)=>b.q-a.q).slice(0,40).map(e=>`<div class="row" data-sk="${esc(e.sk)}" role="button" tabindex="0"><div><div class="t">${esc(pname(e.sk))}</div><div class="s">${esc(M.st[e.to])}</div></div><b>${n0(e.q)} adet</b></div>`).join(''):'');
